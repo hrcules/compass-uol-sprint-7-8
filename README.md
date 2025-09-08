@@ -57,7 +57,6 @@ Faça um chatbot para consulta de documentos jurídicos. Para tanto, devem ser c
   * relatar dificuldades conhecidas;
   * descrever como utilizar o sistema;
   * fornecer a URL para acesso ao chatbot;
-* 🔨 Disponibilizar o código fonte desenvolvido (observar estruturas de pastas);
-* O prazo e o repositório de entrega estão descritos em Informações.
+* 🔨 Disponibilizar o código fonte desenvolvido (observar estruturas de pastas).
 
 ***
