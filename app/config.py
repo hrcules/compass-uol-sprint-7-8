@@ -1,11 +1,13 @@
 import os
 from dotenv import load_dotenv
 
-# Carregar variáveis do .env
+# Carregar variáveis de ambiente
 load_dotenv()
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
-AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
-AWS_DEFAULT_REGION = os.getenv("AWS_DEFAULT_REGION", "us-east-1")
-S3_BUCKET = os.getenv("S3_BUCKET", "chatbot-juridico")
+# Configurações AWS
+AWS_PROFILE = os.getenv("AWS_PROFILE", "default")
+BEDROCK_REGION = os.getenv("BEDROCK_REGION", "us-east-1")
+S3_BUCKET = os.getenv("S3_BUCKET", "meu-bucket-juridico")
+
+# Configuração Telegram
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")

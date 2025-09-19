@@ -2,11 +2,11 @@ import os
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import BedrockEmbeddings
-from app.config import S3_BUCKET, BEDROCK_REGION
+from app.config import BEDROCK_REGION
 import boto3
 
 # Carregar documentos PDF de forma recursiva
-def carregar_documentos(caminho_dataset: str = "./app/dataset"):
+def carregar_documentos(caminho_dataset: str = "./dataset"):
     docs = []
     for root, _, files in os.walk(caminho_dataset):
         for file in files:
