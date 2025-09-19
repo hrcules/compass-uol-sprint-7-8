@@ -1,0 +1,5 @@
+dataset/juridicos/
+__pycache__/
+*.pyc
+.env
+chroma_db/
