@@ -1,8 +1,8 @@
 python-telegram-bot==20.6
 boto3
 langchain
-langchain-community
 langchain-aws
+langchain-community
 chromadb
 pypdf
 python-dotenv

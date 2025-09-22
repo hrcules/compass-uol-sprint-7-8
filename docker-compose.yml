@@ -1,12 +1,11 @@
 version: "3.9"
+
 services:
   chatbot:
     build: .
-    container_name: chatbot_telegram
+    container_name: chatbot_juridico
     env_file: .env
     volumes:
-      - ./chroma_db:/app/chroma_db
       - ./dataset:/app/dataset
-    ports:
-      - "8501:8501"
+      - ./chroma_db:/app/chroma_db
     restart: always
