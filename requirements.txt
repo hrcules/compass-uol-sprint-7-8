@@ -1,3 +1,8 @@
 boto3
 python-dotenv
 python-telegram-bot
+langchain
+langchain-community
+langchain-aws
+chromadb
+pypdf2
