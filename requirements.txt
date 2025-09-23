@@ -1,0 +1,32 @@
+# --- Core LangChain e Ecossistema ---
+# Biblioteca principal e componentes para integração com modelos e documentos
+langchain~=0.3.27
+langchain-aws~=0.2.32
+langchain-community~=0.3.29
+langchain-core~=0.3.76
+
+# --- Conexão com AWS ---
+# SDK da AWS para Python, necessário para se conectar ao S3 e Bedrock
+boto3~=1.40.9
+
+# --- Vector Store ---
+# Banco de dados vetorial para armazenar os embeddings dos documentos
+chromadb~=1.1.0
+
+# --- Carregamento de Documentos e Textos ---
+# Biblioteca para carregar e processar arquivos PDF
+pypdf~=6.0.0
+# Usado por text splitters para contar tokens de forma eficiente
+tiktoken~=0.7.0
+
+# --- Bot do Telegram ---
+# Biblioteca para criar e gerenciar o bot do Telegram
+python-telegram-bot~=21.1.1
+
+# --- Utilitários ---
+# Para carregar variáveis de ambiente a partir de um arquivo .env
+python-dotenv~=1.1.1
+
+# --- Frontend Web (Opcional) ---
+# Se você ainda quiser rodar a interface web com Streamlit
+streamlit~=1.49.1
