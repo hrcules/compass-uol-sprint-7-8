@@ -12,7 +12,7 @@ print("⚡ Inicializando Bedrock LLM...")
 llm = BedrockLLM(
     model_id="us.deepseek.r1-v1:0",
     client=boto3.client(
-        service_name="iago",
+        service_name="bedrock-runtime",
         region_name=AWS_REGION,
         aws_access_key_id=AWS_ACCESS_KEY_ID,
         aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
