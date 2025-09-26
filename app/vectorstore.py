@@ -21,15 +21,15 @@ def criar_vector_store():
 )
 
     if os.path.exists(persist_dir):
-        print("⚠️ Usando índice já existente em", persist_dir)
+        print("Usando índice já existente em", persist_dir)
         return Chroma(
             persist_directory=persist_dir,
             embedding_function=embeddings
         )
     else:
-        print("🚀 Criando novo índice...")
+        print("Criando novo índice")
         documents = carregar_documentos()
-        print(f"📂 Documentos carregados: {len(documents)}")
+        print(f"Documentos carregados: {len(documents)}")
         text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=10000,
             chunk_overlap=100,
@@ -37,7 +37,7 @@ def criar_vector_store():
         )
 
         docs = text_splitter.split_documents(documents)
-        print(f"✂️ Documentos após split: {len(docs)}")
+        print(f"Documentos após split: {len(docs)}")
 
         return Chroma.from_documents(
             documents = docs,

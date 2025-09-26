@@ -14,7 +14,6 @@ logging.basicConfig(
 
 app = FastAPI()
 
-# Criamos a aplicação do Telegram, mas ainda não a inicializamos completamente
 telegram_app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -29,14 +28,12 @@ async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         await update.message.reply_text(f"⚠️ Erro ao processar: {str(e)}")
 
-# Adicionamos os handlers
 telegram_app.add_handler(CommandHandler("start", start))
 telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, responder))
 
 
 @app.on_event("startup")
 async def on_startup():
-    # Inicializa a aplicação do Telegram aqui
     print("Inicializando a aplicação do Telegram...")
     await telegram_app.initialize()
     await telegram_app.start()
@@ -45,7 +42,6 @@ async def on_startup():
 
 @app.on_event("shutdown")
 async def on_shutdown():
-    # Desliga a aplicação do Telegram
     print("Desligando a aplicação do Telegram...")
     await telegram_app.stop()
 
