@@ -1,11 +1,11 @@
 version: "3.9"
 
 services:
-  chatbot:
+  bot:
     build: .
-    container_name: chatbot_juridico
-    env_file: .env
-    volumes:
-      - ./dataset:/app/dataset
-      - ./chroma_db:/app/chroma_db
+    container_name: telegram-bot
+    ports:
+      - "8000:8000"  # Mapeia a porta 8000 do host para a 8000 do contêiner
+    env_file:
+      - .env
     restart: always

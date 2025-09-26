@@ -1,8 +1,13 @@
-python-telegram-bot==20.6
-boto3
+fastapi
+uvicorn
 langchain
 langchain-aws
-langchain-community
+boto3
 chromadb
+python-telegram-bot
+requests
+httpx
 pypdf
-python-dotenv
+langchain-chroma
+langchain-community 
+langchain-core

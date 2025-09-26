@@ -1,5 +1,5 @@
 dataset/juridicos/
-__pycache__/
-*.pyc
 .env
-chroma_db/
+venv/
+docker-compose.yml
+dockerfile
