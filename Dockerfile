@@ -1,10 +1,10 @@
-# 1. Imagem base oficial do Python
+# 1. Imagem base 
 FROM python:3.11-slim
 
-# 2. Definir diretório de trabalho dentro do container
+# 2. Diretório de trabalho dentro do container
 WORKDIR /app
 
-# 3. Instalar ferramentas essenciais de build
+# 3. Instala as ferramentas essenciais de build
 RUN apt-get update && apt-get install -y \
     build-essential \
     curl \
@@ -12,17 +12,17 @@ RUN apt-get update && apt-get install -y \
     libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# 4. Instalar Rust (necessário para pacotes como tiktoken)
+# 4. Instala Rust (necessário para pacotes como tiktoken)
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 
-# 5. Copiar os arquivos do projeto para dentro do container
+# 5. Copia os arquivos do projeto para dentro do container
 COPY . .
 
-# 6. Instalar as dependências do Python
+# 6. Instala dependências do Python
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 7. Expor a porta padrão do Streamlit
+# 7. Expõe a porta padrão do Streamlit
 EXPOSE 8501
 
 # 8. Comando padrão ao iniciar o container
