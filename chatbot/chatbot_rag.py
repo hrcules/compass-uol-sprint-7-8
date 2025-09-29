@@ -1,5 +1,9 @@
 import boto3
 import tempfile
+import os
+import time # Precisamos importar a biblioteca de tempo
+from dotenv import load_dotenv
+
 from langchain_community.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import Chroma
@@ -7,62 +11,149 @@ from langchain_aws import BedrockEmbeddings, ChatBedrock
 from langchain_core.prompts import ChatPromptTemplate
 from langchain.memory import ConversationBufferMemory
 from langchain.chains import ConversationalRetrievalChain
-import os
 
-from dotenv import load_dotenv
-
+# Carrega as variáveis de ambiente do nosso arquivo .env
 load_dotenv()
 
+# --- Funções para Carregar os Documentos do S3 ---
 
-
-# O decorador @st.cache_resource garante que esta função complexa e demorada
-# seja executada apenas uma vez, na primeira vez que o app é carregado.
-# O objeto 'qa_chain' retornado será reutilizado em todas as interações
-# subsequentes do usuário, preservando o estado e a memória da conversa.
-def load_reusable_components():
-
-    print("Iniciando Setor pesado")
-    #Conexão com AWS e download do arquivo do S3
+def load_pdf_from_s3(bucket: str, key: str) -> list:
+    """
+    Pega um único arquivo PDF lá do S3.
+    A gente baixa ele pra um cantinho temporário, processa e depois apaga.
+    """
     s3 = boto3.client('s3')
-    bedrock_runtime = boto3.client(service_name='bedrock-runtime')
-
-    S3_BUCKET = os.environ.get('BUCKET_NAME', 'bucket-de-arquivos')
-    KEY_S3 = os.environ.get('KEY_S3', 'teste.pdf')
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
-        s3.download_fileobj(S3_BUCKET, KEY_S3, tmp_file)
-        tmp_file_path = tmp_file.name
-
-    # Carregamento e divisão do documento
-    loader = PyPDFLoader(tmp_file_path)
-    docs = loader.load()
     
-    r_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=10000,
-        chunk_overlap=100,
-        separators=["\n\n", "\n"]
-    )
-    docs_splitted = r_splitter.split_documents(docs)
+    try:
+        # Usamos um arquivo temporário pra não deixar lixo na máquina
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp_file:
+            s3.download_fileobj(bucket, key, tmp_file)
+            tmp_file_path = tmp_file.name
+        
+        # Agora o LangChain entra em ação pra carregar o PDF
+        loader = PyPDFLoader(tmp_file_path)
+        documents = loader.load()
+        
+        # É uma boa ideia "etiquetar" os documentos com metadados.
+        # Assim, a gente sabe de onde veio cada pedaço de informação.
+        for doc in documents:
+            doc.metadata.update({
+                's3_key': key,
+                's3_bucket': bucket,
+                'arquivo_fonte': os.path.basename(key)
+            })
+        
+        # Limpa o arquivo temporário que usamos
+        os.unlink(tmp_file_path)
+        
+        return documents
+        
+    except Exception as e:
+        print(f"❌ Opa, deu erro ao carregar o arquivo {key}: {str(e)}")
+        return []
 
-    #Criação do Vector Store com Bedrock Embeddings
-    # O vector store é criado em memória nessa versão
+def load_all_pdfs_from_s3(bucket: str, prefix: str) -> list:
+    """
+    Varre uma pasta inteira no S3 e carrega todos os PDFs que encontrar.
+    'prefix' é o nome da pasta que você quer ler.
+    """
+    s3 = boto3.client('s3')
+    all_documents = []
+    
+    try:
+        # O paginator é importante pra garantir que a gente pegue TODOS os arquivos,
+        # mesmo que a pasta tenha milhares deles.
+        paginator = s3.get_paginator('list_objects_v2')
+        
+        print(f"🔎 Buscando arquivos na pasta '{prefix}' do bucket '{bucket}'...")
+        
+        for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+            if 'Contents' not in page:
+                continue # Pasta vazia ou algo deu errado, pula pra próxima
+                
+            for obj in page['Contents']:
+                key = obj['Key']
+                
+                # Vamos processar só o que for PDF de verdade e não for uma pasta
+                if key.lower().endswith('.pdf'):
+                    print(f"📄 Encontrei o arquivo: {os.path.basename(key)}. Processando...")
+                    
+                    documents = load_pdf_from_s3(bucket, key)
+                    
+                    if documents:
+                        all_documents.extend(documents)
+                        print(f"✅ Sucesso! Carreguei {len(documents)} páginas de '{os.path.basename(key)}'.")
+                    
+                    # Uma pequena pausa pra não sobrecarregar a API da AWS
+                    time.sleep(0.1)
+        
+        return all_documents
+        
+    except Exception as e:
+        print(f"❌ Opa, deu um erro sério ao tentar acessar o S3: {str(e)}")
+        return []
+
+# --- Lógica Principal do Chatbot ---
+
+def load_reusable_components():
+    """
+    Essa é a função que faz o trabalho pesado UMA VEZ SÓ quando o bot inicia.
+    Agora, ela chama nossa nova lógica pra carregar todos os PDFs da pasta.
+    """
+    print("\n--- INICIANDO SETUP PESADO DO CHATBOT ---")
+    
+    # Pega o nome do bucket e da pasta do nosso arquivo .env
+    S3_BUCKET = os.getenv('BUCKET_NAME')
+    PREFIX_S3 = os.getenv('S3_DATASET_FOLDER') # Mudamos de KEY para PREFIX (pasta)
+
+    if not S3_BUCKET or not PREFIX_S3:
+        raise ValueError("Variáveis S3_BUCKET ou PREFIX_S3 não encontradas! Verifique seu arquivo .env")
+
+    # 1. Carrega todos os documentos da pasta especificada no S3
+    all_documents = load_all_pdfs_from_s3(bucket=S3_BUCKET, prefix=PREFIX_S3)
+
+    if not all_documents:
+        print("🚨 ATENÇÃO: Nenhum documento foi carregado do S3. O chatbot não terá contexto.")
+        # Se não houver documentos, podemos parar ou continuar com um vector store vazio
+        # Por enquanto, vamos parar para evitar erros inesperados.
+        raise ValueError("Nenhum documento para processar. Verifique o bucket e o prefixo no S3.")
+
+    print(f"\n👍 Total de documentos carregados: {len(all_documents)} páginas.")
+    
+    # 2. Quebra os documentos em pedaços menores (chunks)
+    print("🔪 Quebrando os documentos em pedaços menores...")
+    r_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=10000, # Reduzido para um valor mais comum e eficiente
+        chunk_overlap=100,
+        separators=["\n\n", "\n", ". ", ", ", " "]
+    )
+    docs_splitted = r_splitter.split_documents(all_documents)
+    print(f"✨ Documentos divididos em {len(docs_splitted)} chunks.")
+
+    # 3. Criação do Vector Store com os embeddings
+    print("🧠 Criando o banco de dados vetorial (Vector Store)... Isso pode demorar um pouco.")
+    bedrock_runtime = boto3.client(service_name='bedrock-runtime', region_name=os.getenv("AWS_REGION"))
     vector_store = Chroma.from_documents(
         documents=docs_splitted,
         embedding=BedrockEmbeddings(client=bedrock_runtime),
     )
+    print("✅ Vector Store criado com sucesso!")
 
-    # Modelo
+    # 4. Inicializa o modelo de linguagem (LLM)
     llm = ChatBedrock(
         client=bedrock_runtime,
         model_id="us.deepseek.r1-v1:0",
         model_kwargs={"temperature": 0.1}
     )
-
-    print("Finalizando Setor pesado")
+    
+    print("--- SETUP PESADO CONCLUÍDO --- \n")
     return vector_store, llm
 
 def create_conversational_chain(vector_store, llm):
-    #Criação da memória e do prompt
+    """
+    Cria a cadeia de conversação para um usuário. É leve e rápida.
+    Cada usuário ganha uma dessas, com sua própria memória.
+    """
     memory = ConversationBufferMemory(
         memory_key="chat_history", 
         return_messages=True
@@ -76,28 +167,26 @@ def create_conversational_chain(vector_store, llm):
         "Contexto:\n{context}"
     )
 
-    # O ChatPromptTemplate combina as mensagens de sistema e do usuário.
     prompt = ChatPromptTemplate.from_messages(
         [
             ("system", system_prompt),
             ("human", "{question}"),
         ]
     )
-
     
     qa_chain = ConversationalRetrievalChain.from_llm(
         llm=llm,
-        retriever=vector_store.as_retriever(search_kwargs={'k': 5}),
+        retriever=vector_store.as_retriever(search_kwargs={'k': 5}), # Pega os 5 chunks mais relevantes
         memory=memory,
         combine_docs_chain_kwargs={"prompt": prompt},
-        verbose=True
+        verbose=False
     )
     
     return qa_chain
 
 def get_rag_response(chain, input_text):
     """
-    Executa a cadeia com a pergunta do usuário e retorna a resposta.
+    Pega a cadeia de um usuário e a pergunta, e devolve a resposta do bot.
     """
     response = chain.invoke({"question": input_text})
     return response['answer']
