@@ -1,5 +1,6 @@
 dataset/juridicos/
 .env
-venv/
+/vector_store
 docker-compose.yml
 dockerfile
+__pycache__/
