@@ -83,19 +83,17 @@ Siga os passos abaixo para configurar e executar o projeto.
 
 #### a. Configuração do Projeto
 
-### Ainda vou ajustar essa parte quando subir para o repo da Compass
-
 1.  Clone o repositório:
     ```bash
-    git clone [Ainda vou adicionar o url do repo]
-    cd [Ainda vou adicionar o nome da pasta do repo]
+    git clone https://github.com/Compass-pb-aws-2025-JUNHO/sprints-7-8-junho.git
+    cd sprints-7-8-junho
     ```
 2.  Crie e configure o arquivo de variáveis de ambiente `.env` na raiz do projeto:
-    ```env
-    TELEGRAM_BOT_API_KEY=[TOKEN_DO_TELEGRAM]
-    S3_BUCKET_NAME=[NOME_DO_BUCKET_S3]
+    ```
+    TELEGRAM_BOT_API_KEY=8171216067:AAG_qlbquxmHngCmpSNZEj8nxUQnFNJPNSI
+    CLOUDWATCH_LOG_GROUP='ChatbotJuridico'
+    S3_BUCKET_NAME=projeto-chatbot-squad6
     AWS_REGION_NAME=us-east-1
-    CLOUDWATCH_LOG_GROUP=[NOME_PARA_O_GRUPO_DE_LOGS]
     ```
 
 #### b. Ingestão dos Dados
@@ -133,9 +131,8 @@ Com a base de dados `chroma_db` criada localmente pelo script de ingestão, inic
 
 Após iniciar o serviço, você precisa dizer ao Telegram para onde enviar as mensagens, utilizando o endpoint público do seu API Gateway.
 
-### Ainda vou ajustar essa parte quando subir para o repo da Compass
 ```bash
-curl -X POST https://api.telegram.org/bot<SEU_TOKEN>/setWebhook -H "Content-Type: application/json" -d '{"url": "<URL_PUBLICA_DA_APLICACAO>/webhook"}'
+curl -X POST https://api.telegram.org/bot8171216067:AAG_qlbquxmHngCmpSNZEj8nxUQnFNJPNSI/setWebhook -H "Content-Type: application/json" -d '{"url": "https://5ls7ln5ati.execute-api.us-east-1.amazonaws.com/webhook"}'
 ```
 
 ### 5. Acesso ao Chatbot
@@ -148,17 +145,20 @@ Para interagir com o chatbot, acesse o link público do bot no Telegram.
 
 ### 6. Desafios, Análise de Resultados e Limitações
 
-Apesar da arquitetura estar 100% funcional, os testes de qualidade revelaram uma **inconsistência na precisão das respostas** para perguntas jurídicas complexas. O chatbot frequentemente falhava em extrair os fundamentos legais corretos ou as provas decisivas citadas nos acórdãos.
+Apesar de a arquitetura ter sido implementada com sucesso e estar 100% funcional na AWS, o projeto serviu como uma demonstração prática dos desafios inerentes aos sistemas de RAG em domínios especializados. O desenvolvimento envolveu a superação de obstáculos tanto na infraestrutura de cloud quanto na performance do modelo de IA.
 
-**Diagnóstico:** Após um extenso processo de depuração e otimização, a causa raiz foi identificada como uma **limitação do modelo de embedding** (`amazon.titan-embed-text-v2:0`) disponível para o projeto. Este modelo não se mostrou capaz de capturar as nuances semânticas de textos jurídicos densos, resultando em uma recuperação de contexto (Retrieval) imprecisa. O sistema falhava em encontrar os trechos corretos dos documentos, levando o LLM (mesmo um modelo poderoso como o Mistral Large) a gerar respostas incorretas ou alucinadas.
+**Análise de Resultados:**
+Os testes de qualidade revelaram uma performance mista. Por um lado, o chatbot foi capaz de responder corretamente a perguntas factuais e diretas, validando a funcionalidade da pipeline de RAG. Por outro, apresentou uma **inconsistência na precisão das respostas** para outras perguntas igualmente simples, além de um comportamento inesperado de "vazamento de idioma", respondendo ocasionalmente em inglês. O bot falhava em extrair informações claras nos documentos, como o nome do Apelante, ao mesmo tempo em que acertava outras.
+
+**Diagnóstico:** Após um extenso processo de depuração, a causa raiz para a inconsistência na recuperação de contexto (Retrieval) foi identificada como uma **limitação do modelo de embedding** (`amazon.titan-embed-text-v2:0`). Este modelo, embora de uso geral, não se mostrou otimizado para capturar as nuances semânticas de textos jurídicos densos. A falha em encontrar os trechos corretos dos documentos levava o LLM (mesmo um modelo poderoso como o Mistral Large) a não ter o contexto necessário, resultando em respostas do tipo "não encontrei a informação".
 
 Durante o desenvolvimento, diversas técnicas foram aplicadas na tentativa de mitigar este problema:
 - Upgrade do LLM de `Amazon Titan` para `Mistral Large`.
-- Implementação de um prompt avançado com a técnica de "Chain of Thought".
+- Implementação de um prompt avançado com a técnica de "Chain of Thought" e regras explícitas de idioma.
 - Refatoração da estratégia de RAG para utilizar o `Parent Document Retriever`.
-- Testes com diferentes modelos de embedding disponíveis.
+- Testes com diferentes configurações de *chunking* e modelos de embedding disponíveis.
 
-**Conclusão:** O projeto foi um sucesso na implementação da arquitetura RAG de ponta a ponta na AWS, mas também serviu para demonstrar um desafio prático da tecnologia: a performance de um sistema RAG é criticamente dependente da qualidade do seu modelo de embedding, especialmente em domínios de conhecimento altamente especializados como o Direito.
+**Conclusão:** O projeto foi um sucesso na implementação de uma complexa arquitetura RAG de ponta a ponta na AWS, superando desafios reais de deploy e configuração. Contudo, ele também demonstrou de forma prática uma verdade fundamental da tecnologia: **a performance de um sistema RAG é criticamente dependente da qualidade e adequação do seu modelo de embedding ao domínio de conhecimento específico.** O sucesso da solução não reside apenas na construção da arquitetura, mas na otimização da delicada interação entre os componentes de recuperação e geração.
 
 ---
 
