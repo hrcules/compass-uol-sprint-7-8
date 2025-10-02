@@ -3,7 +3,7 @@ import boto3
 import shutil
 import time
 from dotenv import load_dotenv
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import PyPDFium2Loader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_aws import BedrockEmbeddings
 from langchain_community.vectorstores import Chroma
@@ -51,7 +51,7 @@ def processar_e_salvar_dados(bedrock_client):
     for nome_arquivo in os.listdir(LOCAL_DATA_PATH):
         if nome_arquivo.endswith('.pdf'):
             caminho_completo = os.path.join(LOCAL_DATA_PATH, nome_arquivo)
-            loader = PyPDFLoader(caminho_completo)
+            loader = PyPDFium2Loader(caminho_completo)
             documentos.extend(loader.load())
 
     if not documentos:
