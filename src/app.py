@@ -33,7 +33,7 @@ def telegram_webhook():
         logger_cw.log(f'🙋 Pergunta do chat_id={chat_id}: "{texto_do_usuario}"')
         
         try:
-            resposta_do_bot = gera_resposta(texto_do_usuario, chat_id)
+            resposta_do_bot = gera_resposta(texto_do_usuario)
             
             # registro a resposta que meu chatbot gerou
             logger_cw.log(f'🤖 Resposta para chat_id={chat_id}: "{resposta_do_bot}"')

@@ -4,8 +4,7 @@ import boto3
 from langchain_community.vectorstores import Chroma
 from langchain.prompts import PromptTemplate
 from langchain_aws import ChatBedrock, BedrockEmbeddings
-from langchain.memory import ConversationBufferWindowMemory
-from langchain.chains import ConversationalRetrievalChain
+from langchain.chains import RetrievalQA
 from .aws_utils import inicializar_bedrock_client
 
 CHROMA_PATH = '/app/chroma_db'
@@ -36,32 +35,21 @@ print('✅ Componentes do chatbot prontos.')
 # lista de saudações para identificar interações
 SAUDACOES_KEYWORDS = ['olá', 'oi', 'opa', 'salve', 'bom', 'dia', 'boa', 'tarde', 'noite', 'tudo', 'bem', 'ajuda']
 
-# dicionário para armazenar as instâncias de memória por id do chat
-chat_memories = {}
 
-def gera_resposta(pergunta_do_usuario, chat_id):
+def gera_resposta(pergunta_do_usuario):
     # trata a mensagem do usuário para facilitar
     input_minusculo = pergunta_do_usuario.lower()
     
-    # Remove pontuações para isolar as palavras
+    # remove pontuações para isolar as palavras
     input_limpo = re.sub(r'[^\w\s]', '', input_minusculo)
     palavras = input_limpo.split()
 
-    # Considera uma saudação se a mensagem for curta e se contiver alguma das palavras chave
+    # considera uma saudação se a mensagem for curta e se contiver alguma das palavras chave
     is_greeting = len(palavras) <= 4 and any(p in SAUDACOES_KEYWORDS for p in palavras)
 
     if is_greeting:
         return 'Olá! Sou seu assistente jurídico. Manda a boa de hoje?'
 
-    # verifica se o id do chat não está em memorias, cria uma nova.
-    if chat_id not in chat_memories:
-        chat_memories[chat_id] = ConversationBufferWindowMemory(
-            k=4,
-            memory_key='chat_history',
-            input_key='question',
-            output_key='answer',
-            return_messages=True
-        )
 
     prompt_template = """
     Você é um jurista-analista de IA. Sua precisão é cirúrgica e suas respostas são objetivas e diretas, focando nos fatos e fundamentos mais decisivos.
@@ -100,15 +88,15 @@ def gera_resposta(pergunta_do_usuario, chat_id):
     
     retriever = db.as_retriever(search_kwargs={'k': 5})
     
-    # cria a cadeia de conversa com o retriever
-    cadeia_conversa = ConversationalRetrievalChain.from_llm(
+    qa_chain = RetrievalQA.from_chain_type(
         llm=llm,
+        chain_type='stuff',
         retriever=retriever,
-        memory=chat_memories[chat_id],
-        combine_docs_chain_kwargs={'prompt': PROMPT_DO_USUARIO}
+        return_source_documents=True,
+        chain_type_kwargs={'prompt': PROMPT_DO_USUARIO}
     )
 
-    resposta = cadeia_conversa.invoke({'question': pergunta_do_usuario})
+    resposta = qa_chain.invoke({'query': pergunta_do_usuario})
 
     print('\n 📃 DOCUMENTOS RECUPERADOS COMO CONTEXTO')
     if 'source_documents' in resposta and resposta['source_documents']:
@@ -122,4 +110,4 @@ def gera_resposta(pergunta_do_usuario, chat_id):
         print('Nenhum documento foi retornado')
     print('FIM DO DEBUG\n')
     
-    return resposta['answer']
+    return resposta['result']
