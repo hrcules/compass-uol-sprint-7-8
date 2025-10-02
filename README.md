@@ -1,62 +1,198 @@
-# Projeto 4 (Sprint 7 e 8)
+<div align="center">
+<a name="readme-top"></a>
 
-Avaliação das sétima e oitava sprints do programa de bolsas Compass UOL para formação em Inteligência Artificial para AWS.
+# 🤖 Chatbot Jurídico com IA Generativa na AWS
+Avaliação das <b>Sprints 7 e 8</b> do Scholarship Compass UOL para formação em Inteligência Artificial para AWS.
+Desenvolvido pelo <b>Squad 1</b>
 
-***
+</div>
 
-## Execução (Código Fonte)
+---
 
-Faça um chatbot para consulta de documentos jurídicos. Para tanto, devem ser carregados os documentos indicados e montada uma base em bucket S3. Esta base deve constituir o RAG (Retrieval Augmented Generation) a ser utilizado com o Bedrock. O mecanismo do chatbot deve ser provido pelo LangChain com Chroma e a interface pelo Telegram. Todo gerenciamento deve ser feito a partir de uma instância EC2. O Cloudwatch deve ser utilizado para gravação de log dos dados processados.
+<details>
+<summary><kbd>Sumário</kbd></summary>
 
-**Especificações**:
+- 🔍 [Visão Geral](#visão-geral)
+- 🏛️ [Arquitetura](#arquitetura)
+- 💼 [Tecnologias Utilizadas](#tecnologias-utilizadas)
+- 📂 [Estrutura de Pastas](#estrutura-de-pastas)
+- 🔧 [Funcionalidades](#funcionalidades)
+- ℹ️ [Como usar a aplicação](#como-usar-a-aplicação)
+- 🧑‍💻 [Desenvolvimento do Projeto](#desenvolvimento-do-projeto)
+- 🤯 [Dificuldades Encontradas](#dificuldades-encontradas)
+- 👥 [Integrantes do Squad](#integrantes-do-squad)
 
-1. Criar um chatbot com [LangChain](https://www.langchain.com/) implementado em uma instância EC2, para realizar a carga dos documentos disponibilizados na pasta [dataset](<./dataset>) que devem estar armazenados em um bucket S3.
-2. Gerar os embeddings com Bedrock e indexar com [Chroma](https://python.langchain.com/docs/integrations/vectorstores/chroma/).
-3. Utilizar o Bedrock como mecanismo de consulta de dados (retrieval).
-4. Expor o chatbot no Telegram.
-5. Exemplos completos:
-    * [Quick Start on RAG (Retrieval-Augmented Generation) for Q&A using AWS Bedrock, ChromaDB, and LangChain](https://medium.com/@thallyscostalat/quick-start-on-rag-retrieval-augmented-generation-for-q-a-using-aws-bedrock-chromadb-and-64c35d966188)
-    * [RAG Application using AWS Bedrock and LangChain](https://dev.to/aws-builders/rag-application-using-aws-bedrock-and-langchain-140b)
-    * [How to Build a Locally Hosted Chatbot w/ Bedrock and More!](https://www.serverlessguru.com/blog/how-to-build-a-locally-hosted-chatbot-with-amazon-bedrock-langchain-and-streamlit)
-    * [How to Build High-Accuracy Serverless RAG Using Amazon Bedrock and Kendra on AWS](https://medium.com/@zekaouinoureddine/how-to-build-high-accuracy-serverless-rag-using-amazon-bedrock-and-kendra-on-aws-9ec9681e4e9b)
-6. Dica 1: usar o [PyPDFLoader](https://python.langchain.com/docs/how_to/document_loader_pdf/) do LangChain.
-7. Dica 2: para expor no Telegram olhar o artigo [How to Build a Telegram Bot in 5 Simple Steps](https://dev.to/catheryn/how-to-build-a-telegram-bot-in-5-simple-steps-4964)
+</details>
 
-### Arquitetura Básica
+---
 
+<h2 id="visão-geral">🔍 Visão Geral</h2>
+Um chatbot inteligente integrado ao Telegram, capaz de responder a perguntas em <b>linguagem natural</b> com base em documentos jurídicos.
+A solução utiliza <b>RAG (Retrieval-Augmented Generation)</b> para garantir respostas precisas e contextuais, buscando informações diretamente de <b>PDFs armazenados com segurança na AWS</b>.
+
+<div align="right">
+<a href="#readme-top"><kbd>VOLTAR AO TOPO</kbd></a>
+</div>
+
+---
+
+<h2 id="arquitetura">🏛️ Arquitetura</h2>
+A arquitetura é <b>robusta e escalável</b>, utilizando os principais serviços da AWS.
+O fluxo de dados segue o padrão de <b>webhook</b>:
+
+`Telegram → API Gateway → EC2 → LangChain (busca no S3 + geração no Bedrock)`
 ![post-v1-tts](./assets/sprints_7-8.jpg)
 
-***
+<div align="right">
+<a href="#readme-top"><kbd>VOLTAR AO TOPO</kbd></a>
+</div>
 
-## O que será avaliado?
+---
 
-* Uso de Python no projeto;
-* Aplicação dos recursos AWS solicitados;
-* Execução com as ferramentas indicadas (LangChain, Chroma, Telegram);
-* Entendimento do chatbot e o que ele soluciona;
-* Projeto em produção na cloud AWS;
-* Uso do CloudWatch para gravar os logs dos resultados;
-* Seguir as atividades na ordem proposta;
-* Subir códigos no git ao longo do desenvolvimento;
-* Organização geral do código fonte:
-  * Estrutura de pastas;
-  * Estrutura da lógica de negócio;
-  * Divisão de responsabilidades em arquivos/pastas distintos;
-  * Otimização do código fonte (evitar duplicações de código);
-* Objetividade do README.md;
-* Modelo de organização da equipe para o desenvolvimento do projeto.
+<h2 id="tecnologias-utilizadas">💼 Tecnologias Utilizadas</h2>
+<ul>
+  <li>Python 3.9+</li>
+  <li><b>AWS EC2</b> (Hospedagem da aplicação)</li>
+  <li><b>AWS S3</b> (Armazenamento de documentos)</li>
+  <li><b>AWS Bedrock</b> (Amazon Titan para IA generativa)</li>
+  <li><b>AWS API Gateway</b> (Webhook do Telegram)</li>
+  <li><b>AWS CloudWatch</b> (Logs e monitoramento)</li>
+  <li><b>LangChain</b> (Orquestração RAG)</li>
+  <li><b>ChromaDB</b> (Banco vetorial de embeddings)</li>
+  <li><b>Telegram API</b> (Interface com o usuário)</li>
+</ul>
 
-***
+---
+<h2 id="estrutura-de-pastas">📂 Estrutura de Pastas</h2>
+<pre><code>┌─ src/
+│  ├─ __init__.py
+│  ├─ bot.py
+│  ├─ config.py
+│  ├─ logging_config.py
+│  └─ vectorizer.py
+├─ .gitignore
+├─ create_database.py
+├─ requirements.txt
+└─ run_bot.py
+</code></pre>
 
-## Entrega
+---
 
-* **O trabalho será feito em squad**;
-* Criar uma branch no repositório com o formato squad-número (exemplo: squad-1);
-* Subir o trabalho na branch do squa com um README.md:
-  * documentar detalhes sobre como a avaliação foi desenvolvida;
-  * relatar dificuldades conhecidas;
-  * descrever como utilizar o sistema;
-  * fornecer a URL para acesso ao chatbot;
-* 🔨 Disponibilizar o código fonte desenvolvido (observar estruturas de pastas).
+<h2 id="funcionalidades">🔧 Funcionalidades</h2>
+<ul>
+  <li>Responder perguntas em linguagem natural.</li>
+  <li>Buscar informações jurídicas diretamente em documentos armazenados no S3.</li>
+  <li>Utilizar embeddings para recuperação eficiente de conhecimento.</li>
+  <li>Manter registros de execução e erros via CloudWatch.</li>
+  <li>Executar em ambiente escalável na AWS EC2.</li>
+</ul>
 
-***
+---
+
+<h2 id="como-usar-a-aplicação">ℹ️ Como usar a aplicação</h2>
+
+O processo de execução é feito em uma instância EC2 na AWS. Siga os passos abaixo.
+
+### 1️⃣ Pré-requisitos
+<ul>
+  <li>Uma conta na <b>AWS</b> com uma instância <b>EC2</b> já criada (preferencialmente Amazon Linux ou Ubuntu).</li>
+  <li>O par de chaves (arquivo <b>.pem</b>) da sua instância EC2 salvo no seu computador e com as permissões corretas (<code>SUA_CHAVE.pem</code>).</li>
+  <li><b>Git</b> e <b>Python 3.9+</b> instalados no seu computador local.</li>
+  <li>Um <b>token de bot do Telegram</b>, gerado pelo <code>@BotFather</code>.</li>
+</ul>
+
+### 2️⃣ Preparação Local do Projeto
+
+No seu computador, antes de enviar para a nuvem:
+
+1.  <b>Clone o repositório:</b>
+<pre><code>git clone https://github.com/Compass-pb-aws-2025-JUNHO/sprints-7-8-junho.git
+cd sprints-7-8-junho
+git checkout squad-1
+</code></pre>
+
+2.  <b>Crie e preencha o arquivo <code>.env</code>:</b>
+    Dentro da pasta do projeto, crie o arquivo <code>.env</code>. 
+<pre><code>BOT_TOKEN=SEU_TOKEN_DO_TELEGRAM
+S3_BUCKET_NAME="seu-bucket"
+AWS_REGION_NAME="us-east-1"
+CLOUDWATCH_LOG_GROUP="ChatbotJuridicoLogs"
+ENVIRONMENT="production"
+</code></pre>
+
+### 3️⃣ Deploy: Copiando os Arquivos para o EC2
+
+Agora, copie a pasta inteira do projeto do seu computador para a instância EC2 usando o comando `scp`. Abra o terminal na pasta onde está seu arquivo `.pem` e execute:
+
+<pre><code>scp -i "SUA_CHAVE.pem" -r caminho/para/chatbot-juridico ec2-user@SEU_IP_PUBLICO:~
+</code></pre>
+<ul>
+    <li>Troque <code>"SUA_CHAVE.pem"</code> pelo nome do seu arquivo de chave.</li>
+    <li>Troque <code>caminho/para/chatbot-juridico</code> pelo caminho e nome da pasta do projeto no seu computador.</li>
+    <li>Troque <code>ec2-user@SEU_IP_PUBLICO</code> pelo usuário e IP da sua instância EC2.</li>
+</ul>
+
+
+### 4️⃣ Execução no Servidor EC2
+
+1.  <b>Conecte-se à sua instância via SSH:</b>
+<pre><code>ssh -i "SUA_CHAVE.pem" ec2-user@SEU_IP_PUBLICO
+</code></pre>
+
+2.  <b>Acesse a pasta do projeto e configure o ambiente:</b>
+    Uma vez conectado, execute os seguintes comandos no terminal do EC2:
+<pre><code># Acesse a pasta que você acabou de copiar
+cd chatbot-juridico
+
+# Crie e ative o ambiente virtual
+python3 -m venv venv
+source venv/bin/activate
+
+# Instale as dependências
+pip install -r requirements.txt
+</code></pre>
+
+3.  <b>Execute a aplicação:</b>
+<pre><code># 1. Crie a base de dados vetorial
+python3 create_database.py
+
+# 2. Inicie o bot
+# (Use 'nohup' para mantê-lo rodando mesmo após fechar o terminal)
+nohup python3 run_bot.py 
+</code></pre>
+
+
+---
+
+<h2 id="desenvolvimento-do-projeto">🧑‍💻 Desenvolvimento do Projeto</h2>
+O desenvolvimento seguiu metodologia ágil, com foco nas sprints definidas pelo programa:
+
+- <b>Sprint 7:</b> Criação do pipeline de ingestão de documentos, configuração do LangChain e integração inicial com o Telegram.
+- <b>Sprint 8:</b> Deploy na AWS, otimização do banco vetorial com ChromaDB, integração com Bedrock e testes de escalabilidade.
+
+<div align="right">
+<a href="#readme-top"><kbd>VOLTAR AO TOPO</kbd></a>
+</div>
+
+---
+
+<h2 id="dificuldades-encontradas">🤯 Dificuldades Encontradas</h2>
+<ul>
+  <li>Configuração do Webhook do Telegram via API Gateway.</li>
+  <li>Gerenciamento de permissões no IAM da AWS.</li>
+  <li>Ajustes de compatibilidade entre embeddings no ChromaDB e a geração do Bedrock.</li>
+  <li>Escalabilidade e tempo de resposta em consultas mais complexas.</li>
+</ul>
+
+---
+
+<h2 id="integrantes-do-squad">👥 Integrantes do Squad</h2>
+<ul>
+  <li><a href="https://github.com/naatrz">Ana Beatriz Viana</a></li>
+  <li><a href="https://github.com/Clebers0n">Cleberson França</a></li>
+  <li><a href="https://github.com/clauriss">Clara Lima</a></li>
+  <li><a href="https://github.com/Lukasdevoli">Lucas Oliveira</a></li>
+  <li><a href="https://github.com/Vitoriokaua">Vitório Rufino</a></li>
+</ul>
+<a href="#readme-top"><kbd>VOLTAR AO TOPO</kbd></a>
+</div>
