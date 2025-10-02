@@ -17,6 +17,7 @@ load_dotenv()
 sys.path.append("src")
 
 from aws.config_s3 import S3Client
+from aws.cloudwatch import setup_cloudwatch, log_to_cloudwatch
 from rag.config_rag import RAGSystem
 
 logging.basicConfig(
@@ -149,13 +150,14 @@ async def consultar_rag(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
         # 2. Gera a resposta usando o LLM
         response = rag_system.generate_answer(query)
+        log_to_cloudwatch(f"Consulta RAG: {query}")
         await update.message.reply_text(response, parse_mode="Markdown")
 
     except Exception as e:
         logger.error(f"Erro na consulta RAG com LLM: {e}")
+        log_to_cloudwatch(f"Erro: {e}")
         await update.message.reply_text(
-            f"❌ Erro ao processar a consulta: {e}",
-            
+            f"Erro ao processar a consulta: {e}"
         )
 
 
@@ -207,6 +209,8 @@ async def handle_message(update, context):
 
 def main():
     logger.info("Iniciando o bot...")
+    setup_cloudwatch()
+    log_to_cloudwatch("Bot iniciado")
     application = ApplicationBuilder().token(os.getenv("BOT_TOKEN")).build()
 
     application.add_handler(CommandHandler("inicio", inicio))
