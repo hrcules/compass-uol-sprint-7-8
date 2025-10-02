@@ -1,2 +1,11 @@
 python-telegram-bot
 python-dotenv
+langchain
+boto3
+chromadb
+langchain-aws
+tiktoken
+tiktoken
+pypdf  
+watchtower
+langchain-community
