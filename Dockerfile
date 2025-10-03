@@ -22,9 +22,7 @@ COPY . .
 # 6. Instala dependências do Python
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 7. Expõe a porta padrão do Streamlit
-EXPOSE 8501
 
-# 8. Comando padrão ao iniciar o container
-CMD ["streamlit", "run", "chatbot_frontend.py", "--server.port=8501", "--server.address=0.0.0.0"]
+CMD ["python", "chatbot/telegram_bot.py"]
+
 
