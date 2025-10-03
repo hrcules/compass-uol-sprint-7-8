@@ -3,13 +3,13 @@ import os
 import zipfile
 import glob
 from dotenv import load_dotenv
+import logging
 
 load_dotenv()
-
+logger = logging.getLogger(__name__)
 
 class S3Client:
     def __init__(self):
-
         try:
             # estava tendo erros com autenticacao, entao coloquei esse try-except
             self.s3_client = boto3.client("s3")
@@ -17,12 +17,14 @@ class S3Client:
 
             aws_key = os.getenv("AWS_ACCESS_KEY_ID")
             aws_secret = os.getenv("AWS_SECRET_ACCESS_KEY")
+            aws_token = os.getenv("AWS_SESSION_TOKEN") 
 
             if aws_key and aws_secret:
                 self.s3_client = boto3.client(
                     "s3",
                     aws_access_key_id=aws_key,
                     aws_secret_access_key=aws_secret,
+                    aws_session_token=aws_token,
                     region_name=os.getenv("AWS_REGION", "us-east-1"),
                 )
             else:
