@@ -7,7 +7,7 @@ chromadb
 python-telegram-bot
 requests
 httpx
-pypdf
+pypdfium2
 langchain-chroma
 langchain-community 
 langchain-core
