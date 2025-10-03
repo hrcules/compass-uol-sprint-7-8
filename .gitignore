@@ -5,3 +5,4 @@ dataset/*/
 dataset/*.pdf
 chroma_db/
 temp_*.pdf
+venv/
