@@ -1,3 +1,4 @@
+import logging
 import boto3
 import tempfile
 import os
@@ -14,6 +15,9 @@ from langchain.chains import ConversationalRetrievalChain
 
 # Carrega as variáveis de ambiente do nosso arquivo .env
 load_dotenv()
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 # --- Funções para Carregar os Documentos do S3 ---
 
@@ -45,11 +49,12 @@ def load_pdf_from_s3(bucket: str, key: str) -> list:
         
         # Limpa o arquivo temporário que usamos
         os.unlink(tmp_file_path)
+        logger.info("PDF '{key}' carregado com sucesso do S3.")
         
         return documents
         
     except Exception as e:
-        print(f"❌ Opa, deu erro ao carregar o arquivo {key}: {str(e)}")
+        logger.error(f" Erro ao carregar o arquivo '{key}' do S3: {str(e)}")
         return []
 
 def load_all_pdfs_from_s3(bucket: str, prefix: str) -> list:
@@ -64,8 +69,7 @@ def load_all_pdfs_from_s3(bucket: str, prefix: str) -> list:
         # O paginator é importante pra garantir que a gente pegue TODOS os arquivos,
         # mesmo que a pasta tenha milhares deles.
         paginator = s3.get_paginator('list_objects_v2')
-        
-        print(f"🔎 Buscando arquivos na pasta '{prefix}' do bucket '{bucket}'...")
+        logger.info(f"Buscando arquivos na pasta '{prefix}' do bucket '{bucket}'")
         
         for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
             if 'Contents' not in page:
@@ -76,21 +80,21 @@ def load_all_pdfs_from_s3(bucket: str, prefix: str) -> list:
                 
                 # Vamos processar só o que for PDF de verdade e não for uma pasta
                 if key.lower().endswith('.pdf'):
-                    print(f"📄 Encontrei o arquivo: {os.path.basename(key)}. Processando...")
-                    
+                    logger.info(f"Processando arquivo PDF {key}")
                     documents = load_pdf_from_s3(bucket, key)
                     
                     if documents:
                         all_documents.extend(documents)
-                        print(f"✅ Sucesso! Carreguei {len(documents)} páginas de '{os.path.basename(key)}'.")
+                        logger.info("Carregadas {len(documents)} páginas de '{key}'.")
                     
                     # Uma pequena pausa pra não sobrecarregar a API da AWS
                     time.sleep(0.1)
         
+        logger.info(f"Total de documentos carregados: {len(all_documents)}")
         return all_documents
         
     except Exception as e:
-        print(f"❌ Opa, deu um erro sério ao tentar acessar o S3: {str(e)}")
+        logger.error(f"Erro ao acessar o S3: {str(e)}")
         return []
 
 # --- Lógica Principal do Chatbot ---
@@ -100,38 +104,37 @@ def load_reusable_components():
     Essa é a função que faz o trabalho pesado UMA VEZ SÓ quando o bot inicia.
     Agora, ela chama nossa nova lógica pra carregar todos os PDFs da pasta.
     """
-    print("\n--- INICIANDO SETUP PESADO DO CHATBOT ---")
+    logger.info("iniciando o Setup principal do chatbot")
     
     # Pega o nome do bucket e da pasta do nosso arquivo .env
     S3_BUCKET = os.getenv('BUCKET_NAME')
     PREFIX_S3 = os.getenv('S3_DATASET_FOLDER') # Mudamos de KEY para PREFIX (pasta)
 
     if not S3_BUCKET or not PREFIX_S3:
+        logger.error("Variaveis de ambiente BUCKET_NAME ou S3_DATASET_FOLDER não encontradas.")
         raise ValueError("Variáveis S3_BUCKET ou PREFIX_S3 não encontradas! Verifique seu arquivo .env")
 
     # 1. Carrega todos os documentos da pasta especificada no S3
     all_documents = load_all_pdfs_from_s3(bucket=S3_BUCKET, prefix=PREFIX_S3)
 
     if not all_documents:
-        print("🚨 ATENÇÃO: Nenhum documento foi carregado do S3. O chatbot não terá contexto.")
+        logger.warning("Nenhum documento encontrado. Verifique o bucket e o prefixo no S3.")
         # Se não houver documentos, podemos parar ou continuar com um vector store vazio
         # Por enquanto, vamos parar para evitar erros inesperados.
         raise ValueError("Nenhum documento para processar. Verifique o bucket e o prefixo no S3.")
-
-    print(f"\n👍 Total de documentos carregados: {len(all_documents)} páginas.")
     
     # 2. Quebra os documentos em pedaços menores (chunks)
-    print("🔪 Quebrando os documentos em pedaços menores...")
+    logger.info("Dividindo documentos em chunks...")
     r_splitter = RecursiveCharacterTextSplitter(
         chunk_size=6000, # Reduzido para um valor mais comum e eficiente
         chunk_overlap=500,
         separators=["\n\n", "\n", ". ", ", ", " "]
     )
     docs_splitted = r_splitter.split_documents(all_documents)
-    print(f"✨ Documentos divididos em {len(docs_splitted)} chunks.")
+    logger.info(f"Documentos divididos em {len(docs_splitted)} chunks (pedaços menores)")
 
     # 3. Criação do Vector Store com os embeddings
-    print("🧠 Criando o banco de dados vetorial (Vector Store)... Isso pode demorar um pouco.")
+    logger.info("Criando o Vector Store.")
     bedrock_runtime = boto3.client(
         service_name='bedrock-runtime',
         region_name=os.getenv("AWS_REGION")
@@ -154,11 +157,9 @@ def load_reusable_components():
         documents=docs_splitted,
         embedding=embedding_model,
     )
-    print("✅ Vector Store criado com sucesso!")
 
     # 4. Inicializa o modelo de linguagem (LLM)
-    
-    print("--- SETUP PESADO CONCLUÍDO --- \n")
+    logger.info("Vector Store criado com sucesso.")
     return vector_store, llm
 
 def create_conversational_chain(vector_store, llm):
@@ -166,6 +167,7 @@ def create_conversational_chain(vector_store, llm):
     Cria a cadeia de conversação para um usuário. É leve e rápida.
     Cada usuário ganha uma dessas, com sua própria memória.
     """
+    logger.info("Criando a cadeia de conversação para o usuário.")
     memory = ConversationBufferMemory(
         memory_key="chat_history", 
         return_messages=True
@@ -195,11 +197,15 @@ def create_conversational_chain(vector_store, llm):
         verbose=False
     )
     
+    logger.info("Cadeia de conversação criada com sucesso.")
     return qa_chain
 
 def get_rag_response(chain, input_text):
     """
     Pega a cadeia de um usuário e a pergunta, e devolve a resposta do bot.
     """
+    logger.info(f"Recebendo pergunta do usuário: {input_text}")
     response = chain.invoke({"question": input_text})
+
+    logger.info(f"Resposta do modelo: {response['answer']}")
     return response['answer']
