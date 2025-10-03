@@ -132,19 +132,31 @@ def load_reusable_components():
 
     # 3. Criação do Vector Store com os embeddings
     print("🧠 Criando o banco de dados vetorial (Vector Store)... Isso pode demorar um pouco.")
-    bedrock_runtime = boto3.client(service_name='bedrock-runtime', region_name=os.getenv("AWS_REGION"))
+    bedrock_runtime = boto3.client(
+        service_name='bedrock-runtime',
+        region_name=os.getenv("AWS_REGION")
+    )
+
+
+    # Utilizando o Amazon Titan para os Embeddings e a DeepSeek para Respostas
+    embedding_model = BedrockEmbeddings(
+    client=bedrock_runtime,
+    model_id="amazon.titan-embed-text-v2:0"
+    )
+
+    llm = ChatBedrock(
+        client=bedrock_runtime,
+        model_id="us.deepseek.r1-v1:0",
+        model_kwargs={"temperature": 0.0}
+    )
+
     vector_store = Chroma.from_documents(
         documents=docs_splitted,
-        embedding=BedrockEmbeddings(client=bedrock_runtime),
+        embedding=embedding_model,
     )
     print("✅ Vector Store criado com sucesso!")
 
     # 4. Inicializa o modelo de linguagem (LLM)
-    llm = ChatBedrock(
-        client=bedrock_runtime,
-        model_id="us.deepseek.r1-v1:0",
-        model_kwargs={"temperature": 0.1}
-    )
     
     print("--- SETUP PESADO CONCLUÍDO --- \n")
     return vector_store, llm
