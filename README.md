@@ -79,17 +79,20 @@ O fluxo de dados segue o padrão de <b>webhook</b>:
 
 <h2 id="testes-e-exemplos">🧪 Testes e Exemplos</h2>
 Você pode interagir com o bot diretamente no Telegram através do handle <b>@Squad1chatbot</b>.
-Os exemplos abaixo demonstram a capacidade de <b>Recuperação Aumentada de Geração (RAG)</b> do bot em documentos jurídicos. Note que o bot agora é capaz de fazer buscas por ID/número do processo, se necessário, garantindo a robustez da resposta.
+Os exemplos abaixo demonstram a capacidade de <b>Recuperação Aumentada de Geração (RAG)</b> do bot em documentos jurídicos. 
+
+--
+<li><b>⚠️ Importante:</b> Para garantir a máxima precisão e evitar respostas ambíguas, o bot foi projetado para responder apenas quando a pergunta contém o ID ou número do processo presente nos documentos. Consultas sem o ID não serão processadas, pois a busca genérica é propensa a erros de contexto.</li>
 
 ### 1. Teste para o documento `54-decisao-admissibilidade.pdf`
 | Pergunta para o bot | Resposta Correta Esperada |
 | :--- | :--- |
-| Qual a decisão de admissibilidade do processo **RE1463299**? | **admito o recurso extraordinário.** (ou **admito o recurso especial.**) |
+| Qual a decisão de admissibilidade do processo **RE1463299**? | **admito o recurso extraordinário.** (ou **similar.**) |
 
 ### 2. Teste para o documento `24-acordao-embargos.pdf`
 | Pergunta para o bot | Resposta Correta Esperada |
 | :--- | :--- |
-| Qual foi o resultado do julgamento dos Embargos de Declaração no processo **ARE1467492**? | **negar provimento.** |
+| Qual foi o resultado do julgamento dos Embargos de Declaração no processo **ARE1467492**? | **negar provimento...** |
 
 ### 3. Teste para o documento `22-acordao-recorrido.pdf`
 | Pergunta para o bot | Resposta Correta Esperada |
