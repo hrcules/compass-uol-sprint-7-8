@@ -21,7 +21,6 @@ logger = logging.getLogger(__name__)
 # A chave será o ID do chat e o valor será o objeto 'chain'.
 user_chains = {}
 
-
 # Carregamento do vector store e do llm quando o bot inicia.
 VECTOR_STORE, LLM = rag.load_reusable_components()
 
@@ -45,7 +44,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         logger.info(f"Criando uma nova cadeia de conversação para o chat ID {chat_id}.")
         # Se não existir, cria uma nova usando nossos componentes reutilizáveis
         user_chains[chat_id] = rag.create_conversational_chain(VECTOR_STORE, LLM)
-    
+        logger.info(f"Cadeia criada para o chat ID {chat_id}")
     #Pega a cadeia de conversas do usuário
     chain = user_chains[chat_id]
     
@@ -55,6 +54,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     #Obtém a resposta do backend
     try:
         response = rag.get_rag_response(chain, user_message)
+        logger.info(f"Resposta enviada ao chat ID {chat_id}")
         await update.message.reply_text(response)
     except Exception as e:
         logger.error(f"Erro ao processar mensagem para o chat ID {chat_id}: {e}")
@@ -65,9 +65,11 @@ def main() -> None:
     #Inicia o bot
     telegram_token = os.getenv("TELEGRAM_BOT_TOKEN")
     if not telegram_token:
+        logger.error("Token do Telegram não encontrado nas variáveis de ambiente.")
         raise ValueError("Erro no token do bot")
 
     #Cria a aplicação do bot
+    logger.info("Inicializando aplicação do Telegram...")
     application = Application.builder().token(telegram_token).build()
 
     #Handlers para os comandos e mensagens
@@ -75,7 +77,7 @@ def main() -> None:
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     #Escuta por mensagens novas
-    logger.info("Iniciando o bot...")
+    logger.info("Bot iniciado e aguardando mensagens.")
     application.run_polling()
 
 
