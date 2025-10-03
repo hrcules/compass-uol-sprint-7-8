@@ -123,8 +123,8 @@ def load_reusable_components():
     # 2. Quebra os documentos em pedaços menores (chunks)
     print("🔪 Quebrando os documentos em pedaços menores...")
     r_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=10000, # Reduzido para um valor mais comum e eficiente
-        chunk_overlap=100,
+        chunk_size=6000, # Reduzido para um valor mais comum e eficiente
+        chunk_overlap=500,
         separators=["\n\n", "\n", ". ", ", ", " "]
     )
     docs_splitted = r_splitter.split_documents(all_documents)
@@ -147,7 +147,7 @@ def load_reusable_components():
     llm = ChatBedrock(
         client=bedrock_runtime,
         model_id="us.deepseek.r1-v1:0",
-        model_kwargs={"temperature": 0.0}
+        model_kwargs={"temperature": 0.1}
     )
 
     vector_store = Chroma.from_documents(
@@ -175,6 +175,7 @@ def create_conversational_chain(vector_store, llm):
         "Você é um assistente jurídico especializado. "
         "Use os trechos de contexto a seguir para responder à pergunta. "
         "Se não souber a resposta com base no contexto, diga que não encontrou a informação. "
+        "Entregue apenas a resposta para a pergunta e nada mais, sem os 'Based on the provided context, the answer is:' ou os '<|begin_of_sentence|>'"
         "Não invente informações. Seja conciso e direto.\n\n"
         "Contexto:\n{context}"
     )
