@@ -4,3 +4,4 @@ dataset/juridicos/
 docker-compose.yml
 dockerfile
 __pycache__/
+/chroma_db

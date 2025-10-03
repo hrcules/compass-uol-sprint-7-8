@@ -5,7 +5,10 @@ services:
     build: .
     container_name: telegram-bot
     ports:
-      - "8000:8000"  # Mapeia a porta 8000 do host para a 8000 do contêiner
+      - "8000:8000"
     env_file:
       - .env
+    volumes:
+      # Mapeia a pasta 'chroma_db' do host para '/app/chroma_db' no container
+      - ./chroma_db:/app/chroma_db
     restart: always
