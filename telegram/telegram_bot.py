@@ -38,6 +38,7 @@ async def inicio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message += "`/inicio` - Iniciar bot\n"
     message += "`/listar` - Ver arquivos no S3\n"
     message += "`/status` - Status da conexão S3\n"
+    message += "`/consultar` - Fazer consulta jurídica\n"
     message += "`/ajuda` - Comandos disponíveis"
 
     await update.message.reply_text(message, parse_mode="Markdown")
@@ -113,26 +114,54 @@ async def ajuda(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message += "`/inicio` - Iniciar bot\n"
     message += "`/listar` - Ver arquivos no S3\n"
     message += "`/status` - Status da conexão S3\n"
+    message += "`/consultar` - Fazer consulta jurídica\n"
     message += "`/ajuda` - Comandos disponíveis\n"
 
     await update.message.reply_text(message, parse_mode="Markdown")
 
 
 # RAG
-rag_system = None 
+rag_system = None
+user_contexts = {}
+
+
+def get_current_context(user_id: int) -> str:
+    if user_id not in user_contexts:
+        return ""
+
+    context = user_contexts[user_id]
+    return context["topic"]
+
+
+def update_context_from_response(user_id: int, query: str, response: str):
+    sources = []
+    if "Fontes Consultadas:" in response:
+        sources_text = response.split("Fontes Consultadas:")[1].strip()
+        sources = [s.strip() for s in sources_text.split(",")]
+
+    topic = response.split(".")[0][:100] if response else query
+
+    user_contexts[user_id] = {
+        "topic": topic,
+        "document": sources[0] if sources else "documento não identificado",
+        "last_query": query,
+        "last_response": response.split("\n\nFontes")[0],
+    }
+
 
 async def consultar_rag(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Função para consulta RAG usando o LLM."""
-    query = " ".join(context.args) # Pega o texto após o comando, ex: /consultar ferias
+    query = " ".join(context.args)  # Pega o texto após o comando, ex: /consultar ferias
+    user_id = update.effective_user.id
 
     if not query:
         await update.message.reply_text(
-            "Por favor, use: `/consultar sua pergunta `",
+            "Por favor, use: `/consultar sua pergunta`",
         )
         return
 
     logger.info(
-        f"Comando /consultar de {update.effective_user.username} ({update.effective_user.id}) com a query: '{query}'"
+        f"Comando /consultar de {update.effective_user.username} ({user_id}) com a query: '{query}'"
     )
     await context.bot.send_chat_action(
         chat_id=update.effective_chat.id, action=ChatAction.TYPING
@@ -142,23 +171,28 @@ async def consultar_rag(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     try:
         # 1. Inicializa o sistema RAG, se ainda não estiver inicializado
         if rag_system is None:
-            await update.message.reply_text("Inicializando sistema RAG (pode demorar na primeira vez)...")
+            await update.message.reply_text(
+                "Inicializando sistema RAG (pode demorar na primeira vez)..."
+            )
             s3_client = S3Client()
             rag_system = RAGSystem()
             rag_system.setup_from_s3(s3_client)
-            await update.message.reply_text("Sistema RAG inicializado com sucesso! Consultando...")
+            await update.message.reply_text(
+                "Sistema RAG inicializado com sucesso! Consultando..."
+            )
 
         # 2. Gera a resposta usando o LLM
-        response = rag_system.generate_answer(query)
+        current_context = get_current_context(user_id)
+        response = rag_system.generate_answer(query, current_context)
+        update_context_from_response(user_id, query, response)
+
         log_to_cloudwatch(f"Consulta RAG: {query}")
         await update.message.reply_text(response, parse_mode="Markdown")
 
     except Exception as e:
         logger.error(f"Erro na consulta RAG com LLM: {e}")
         log_to_cloudwatch(f"Erro: {e}")
-        await update.message.reply_text(
-            f"Erro ao processar a consulta: {e}"
-        )
+        await update.message.reply_text(f"Erro ao processar a consulta: {e}")
 
 
 async def handle_message(update, context):
@@ -184,11 +218,10 @@ async def handle_message(update, context):
         response += "• Férias e licenças\n"
         response += "• Direitos do trabalhador\n"
         response += "• Processos trabalhistas\n\n"
-        
+
         response += "Use `/consultar sua pergunta` para obter uma resposta detalhada!"
         await update.message.reply_text(response, parse_mode="Markdown")
 
-    
     elif any(word in message for word in ["ajuda", "help", "comandos", "como usar"]):
         await update.message.reply_text(
             "Use `/ajuda` para ver todos os comandos disponíveis!",
@@ -199,7 +232,7 @@ async def handle_message(update, context):
         await update.message.reply_text(
             "De nada! Estou aqui para ajudar com suas dúvidas jurídicas. 😊"
         )
-    
+
     else:
         await update.message.reply_text(
             "Não entendi bem. Use `/consultar sua pergunta` para uma resposta jurídica ou `/ajuda` para ver comandos!",
@@ -217,7 +250,7 @@ def main():
     application.add_handler(CommandHandler("listar", listar_arquivos))
     application.add_handler(CommandHandler("status", status_s3))
     application.add_handler(CommandHandler("ajuda", ajuda))
-    
+
     application.add_handler(CommandHandler("consultar", consultar_rag))
 
     application.add_handler(

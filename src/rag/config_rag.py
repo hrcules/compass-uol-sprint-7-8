@@ -25,7 +25,7 @@ class RAGSystem:
         self.llm = BedrockLLM(
             model_id="amazon.titan-text-express-v1",
             region_name="us-east-1",
-            model_kwargs={"temperature": 0.1, "maxTokenCount": 1024},
+            model_kwargs={"temperature": 0.2, "maxTokenCount": 400},
         )
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=6000, chunk_overlap=500
@@ -61,11 +61,10 @@ class RAGSystem:
     def create_vectorstore(self, documents: List[Document]):
         texts = self.text_splitter.split_documents(documents)
 
-        # 🚨 Remova o índice antigo antes de criar um novo
         PERSIST_DIR = "./chroma_db"
         if os.path.exists(PERSIST_DIR):
             try:
-                # Importar 'shutil' no topo do arquivo é obrigatório
+
                 shutil.rmtree(PERSIST_DIR)
                 logger.info(f"Índice antigo removido: {PERSIST_DIR}")
             except Exception as e:
@@ -81,42 +80,41 @@ class RAGSystem:
 
         return self.vectorstore.similarity_search(query, k=k)
 
-    def generate_answer(self, query: str) -> str:
+    def generate_answer(self, query: str, conversation_history: str = "") -> str:
         if not self.vectorstore:
             raise ValueError("Vectorstore não foi criada")
 
+        if conversation_history:
+            enhanced_query = f"Histórico da conversa: {conversation_history}\n\nPergunta atual: {query}"
+        else:
+            enhanced_query = query
+
         prompt_template = """
-Você é um assistente jurídico especializado em Direito Trabalhista brasileiro. Responda perguntas de forma precisa e profissional, utilizando exclusivamente o contexto fornecido.
+Você é um assistente jurídico. Responda com base nos documentos de forma clara e completa.
 
-**Instruções:**
-1. Analise o contexto fornecido com trechos de documentos jurídicos
-2. Responda apenas com base nas informações encontradas no contexto
-3. Elabore resposta clara e detalhada, sintetizando informações relevantes
-4. Se a resposta não estiver no contexto, responda: "Com base nos documentos consultados, não encontrei informações suficientes para responder a esta pergunta."
-
-**Contexto:**
+Documentos:
 {context}
 
-**Pergunta:**
-{input}
+Pergunta: {input}
 
-**Resposta:**"""
+Resposta:"""
 
         PROMPT = PromptTemplate(
             template=prompt_template, input_variables=["context", "input"]
         )
 
         document_chain = create_stuff_documents_chain(self.llm, PROMPT)
-        retrieval_chain = create_retrieval_chain(
-            self.vectorstore.as_retriever(search_kwargs={"k": 3}), document_chain
+        retriever = self.vectorstore.as_retriever(
+            search_type="mmr", search_kwargs={"k": 4, "fetch_k": 10, "lambda_mult": 0.6}
         )
+        retrieval_chain = create_retrieval_chain(retriever, document_chain)
 
-        result = retrieval_chain.invoke({"input": query})
+        result = retrieval_chain.invoke({"input": enhanced_query})
 
+        # Utiliza a resposta completa, sem cortar na primeira linha.
         full_response = result.get("answer", "").strip()
 
         if full_response:
-
             sentences = full_response.split(".")
             unique_sentences = []
             seen = set()
@@ -132,7 +130,7 @@ Você é um assistente jurídico especializado em Direito Trabalhista brasileiro
             if unique_sentences:
                 full_response = ". ".join(unique_sentences) + "."
 
-        # fontes consultadas no final da resposta
+        # Adiciona as fontes consultadas.
         sources = {
             doc.metadata.get("case", "Desconhecido")
             for doc in result.get("context", [])
