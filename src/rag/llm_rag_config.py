@@ -25,7 +25,7 @@ class RAGSystem:
         self.llm = BedrockLLM(
             model_id="amazon.titan-text-express-v1",
             region_name="us-east-1",
-            model_kwargs={"temperature": 0.2, "maxTokenCount": 400},
+            model_kwargs={"temperature": 0.2, "maxTokenCount": 800},
         )
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=6000, chunk_overlap=500
@@ -74,23 +74,16 @@ class RAGSystem:
             documents=texts, embedding=self.embeddings, persist_directory=PERSIST_DIR
         )
 
-    def search(self, query: str, k: int = 3) -> List[Document]:
+    def generate_answer(self, query: str) -> str:
         if not self.vectorstore:
             raise ValueError("Vectorstore não foi criada")
 
-        return self.vectorstore.similarity_search(query, k=k)
 
-    def generate_answer(self, query: str, conversation_history: str = "") -> str:
-        if not self.vectorstore:
-            raise ValueError("Vectorstore não foi criada")
-
-        if conversation_history:
-            enhanced_query = f"Histórico da conversa: {conversation_history}\n\nPergunta atual: {query}"
-        else:
-            enhanced_query = query
 
         prompt_template = """
-Você é um assistente jurídico. Responda com base nos documentos de forma clara e completa.
+Você é um assistente jurídico. Responda APENAS com base nos documentos fornecidos.
+Seja preciso e completo. Para números de processo, sempre informe o número completo.
+Não repita a pergunta na resposta.
 
 Documentos:
 {context}
@@ -109,26 +102,44 @@ Resposta:"""
         )
         retrieval_chain = create_retrieval_chain(retriever, document_chain)
 
-        result = retrieval_chain.invoke({"input": enhanced_query})
+        try:
+            result = retrieval_chain.invoke({"input": query})
+            full_response = result.get("answer", "").strip()
 
-        # Utiliza a resposta completa, sem cortar na primeira linha.
-        full_response = result.get("answer", "").strip()
+            if "Sorry" in full_response or "unable to respond" in full_response:
+                full_response = "Não foi possível processar sua consulta no momento. Tente reformular a pergunta."
+
+            if "Pergunta:" in full_response:
+
+                if "Resposta direta:" in full_response:
+                    parts = full_response.split("Resposta direta:")
+                    full_response = parts[-1].strip()
+                elif "Resposta:" in full_response:
+                    parts = full_response.split("Resposta:")
+                    full_response = parts[-1].strip()
+                else:
+
+                    lines = full_response.split("\n")
+                    clean_lines = [
+                        line
+                        for line in lines
+                        if not line.startswith("Pergunta:") and line.strip()
+                    ]
+                    full_response = " ".join(clean_lines).strip()
+
+        except Exception as e:
+            logger.error(f"Erro na geração de resposta: {e}")
+            full_response = "Erro ao processar consulta. Tente novamente."
 
         if full_response:
-            sentences = full_response.split(".")
-            unique_sentences = []
-            seen = set()
 
-            for sentence in sentences:
-                sentence = sentence.strip()
-                if sentence and sentence not in seen and len(sentence) > 20:
-                    unique_sentences.append(sentence)
-                    seen.add(sentence)
-                    if len(unique_sentences) >= 3:
-                        break
+            if full_response.startswith(("Pergunta:", "Histórico")):
+                full_response = "Não foi possível encontrar informações específicas sobre essa consulta."
 
-            if unique_sentences:
-                full_response = ". ".join(unique_sentences) + "."
+            full_response = " ".join(full_response.split())
+
+            if full_response and not full_response.endswith((".", "!", "?")):
+                full_response += "."
 
         # Adiciona as fontes consultadas.
         sources = {
