@@ -1,9 +1,11 @@
 import os
 import boto3
 import shutil
+import sys
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
 from langchain_aws import BedrockEmbeddings
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '.')))
 from app.bucket_s3 import carregar_documentos
 from app.config import AWS_REGION
 

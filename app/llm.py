@@ -4,28 +4,28 @@ from langchain.prompts import ChatPromptTemplate
 from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain.chains import create_retrieval_chain
 from langchain_aws import BedrockLLM
-from .config import AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, AWS_REGION
+from .config import AWS_REGION
 from .vectorstore import criar_vector_store
 
 print("Inicializando Bedrock LLM...")
+
+bedrock_client = boto3.client(
+    service_name="bedrock-runtime",
+    region_name=AWS_REGION,
+)
+
 llm = BedrockLLM(
     model_id="us.deepseek.r1-v1:0",
-    client=boto3.client(
-        service_name="bedrock-runtime",
-        region_name=AWS_REGION,
-        aws_access_key_id=AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-        aws_session_token=AWS_SESSION_TOKEN,
-    ),
+    client=bedrock_client,
+    model_kwargs={'temperature': 0.2}
 )
+
 print("LLM inicializado.")
 
-print("Criando / carregando Vector Store...")
+print("Criando / carregando Vector Store e Retriver...")
 vector_store = criar_vector_store()
-print("Vector Store pronto.")
-
-retriever = vector_store.as_retriever(search_kwargs={"k": 7})
-print("Retriever configurado.")
+retriever = vector_store.as_retriever(search_kwargs={"k": 5})
+print("Retriever e Vector Store configurados")
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", "Você é um assistente jurídico especializado. Use SOMENTE os documentos fornecidos para responder."),
@@ -47,37 +47,25 @@ qa_chain = create_retrieval_chain(
 print("QA chain configurado e pronto para uso.")
 
 def limpar_resposta(texto: str) -> str:
-    """
-    Remove partes técnicas e tags indesejadas do output do modelo.
-    """
-    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL | re.IGNORECASE)
-    texto = texto.replace("</think>", "")
-    texto = re.sub(r"\n{3,}", "\n\n", texto)
-    return texto.strip()
-
+        """
+        Remove partes técnicas e tags indesejadas do output do modelo.
+        """
+        texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL | re.IGNORECASE)
+        texto = texto.replace("</think>", "")
+        texto = re.sub(r"\n{3,}", "\n\n", texto)
+        return texto.strip()
 
 
 def responder_pergunta(pergunta: str) -> str:
     print(f"\nNova pergunta recebida: {pergunta}")
-    
 
-    try:
-        docs = retriever.invoke(pergunta)
-        print(f" Documentos recuperados: {len(docs)}")
-        for i, d in enumerate(docs[:3], start=1):
-            print(f"--- Documento {i} (preview) ---")
-            print(d.page_content[:300]) 
-            print("-----------------------------")
-    except Exception as e:
-        print("Erro ao buscar documentos no retriever:", e)
-        return "Erro no retriever."
-
-    
     try:
         resposta = qa_chain.invoke({"input": pergunta})
-        bruto = resposta.get("answer", "")
-        print("Resposta bruta da QA Chain:", bruto[:500]) 
-        return limpar_resposta(bruto) or "Nenhuma resposta gerada pelo LLM."
+
+        print(f"Documentos recuperados: {len(resposta.get('context', []))}")
+
+        return resposta.get("answer", "Não foi possível gerar uma resposta.")
+
     except Exception as e:
-        print("Erro na execução do QA chain:", e)
-        return "Erro ao executar QA chain."
+        print(f"❌ Erro na execução da QA chain: {e}")
+        return f"Ocorreu um erro ao processar sua pergunta."

@@ -3,11 +3,11 @@ uvicorn
 langchain
 langchain-aws
 boto3
-chromadb
 python-telegram-bot
 requests
 httpx
 pypdfium2
 langchain-chroma
-langchain-community 
+langchain-community
 langchain-core
+python-dotenv

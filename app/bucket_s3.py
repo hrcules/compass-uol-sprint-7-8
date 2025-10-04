@@ -1,6 +1,6 @@
 import os
 import tempfile
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import PyPDFium2Loader
 from .config import s3, meu_bucket, prefix
 
 def carregar_documentos():
@@ -19,7 +19,7 @@ def carregar_documentos():
             print(f"Baixando {key} para {local_path}")
             s3.download_file(meu_bucket, key, local_path)
 
-            loader = PyPDFLoader(local_path)
+            loader = PyPDFium2Loader(local_path)
             loaded = loader.load()
             print(f"{key} → {len(loaded)} páginas carregadas")
             documents.extend(loaded)
