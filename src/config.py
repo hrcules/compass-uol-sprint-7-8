@@ -11,6 +11,7 @@ S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME")
 CLOUDWATCH_LOG_GROUP = os.getenv("CLOUDWATCH_LOG_GROUP", "ChatbotJuridicoLog")
 AWS_PROFILE = os.getenv("AWS_PROFILE")
 
+
 MODELO_EMBEDDINGS = "amazon.titan-embed-text-v1"
 
 MODELO_LLM = "amazon.titan-text-express-v1"
