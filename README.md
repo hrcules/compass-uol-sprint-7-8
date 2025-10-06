@@ -98,3 +98,11 @@ Após ter todos os requisitos, você pode seguir os passos no
 
 - Dificuldades para encontrar um bom ponto de equilíbrio para o chunk size e o chunk overlap
 - Em algumas máquinas, havia dificuldade na execução local do projeto, até especificarmos o modelo de embedding.
+
+## Processo de desenvolvimento
+
+Nas primeiras semanas foram feitos vários testes com exemplos dos cursos de Bedrock que assistimos, a fundação desse projeto é feito no chatbot feito na seção 7 do primeiro curso da sprint 7, depois foi implementada a ingestão de um único documento no bot, e assim foi feito o primeiro commit do repositório.
+
+Continuamos evoluindo ao implementar a exposição do bot ao telegram, e ao fazer ele ingerir todo o dataset, depois disso, realizamos algumas configurações no docker para fazer o deploy na AWS, enquanto faziamos testes da qualidade das respostas, e ajustando as configurações de embedding e das divisões dos chunks dos documentos, até acharmos um bom ponto de equilíbrio.
+
+Após isso, apenas consertamos alguns bugs e refinamos o acompanhamento dos logs pelo CloudWatch e fizemos a documentação do projeto.
