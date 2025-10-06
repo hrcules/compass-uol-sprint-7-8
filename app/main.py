@@ -23,7 +23,7 @@ async def responder(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("🔎 Analisando documentos...")
     try:
         resposta = responder_pergunta(pergunta)
-        await update.message.reply_text(resposta, parse_mode="Markdown")
+        await update.message.reply_text(resposta)
     except Exception as e:
         await update.message.reply_text(f"⚠️ Erro ao processar: {str(e)}")
 
