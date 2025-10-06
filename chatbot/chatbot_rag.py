@@ -49,7 +49,7 @@ def load_pdf_from_s3(bucket: str, key: str) -> list:
         
         # Limpa o arquivo temporário que usamos
         os.unlink(tmp_file_path)
-        logger.info("PDF '{key}' carregado com sucesso do S3.")
+        logger.info(f"PDF '{key}' carregado com sucesso do S3.")
         
         return documents
         
@@ -85,7 +85,7 @@ def load_all_pdfs_from_s3(bucket: str, prefix: str) -> list:
                     
                     if documents:
                         all_documents.extend(documents)
-                        logger.info("Carregadas {len(documents)} páginas de '{key}'.")
+                        logger.info(f"Carregadas {len(documents)} páginas de '{key}'.")
                     
                     # Uma pequena pausa pra não sobrecarregar a API da AWS
                     time.sleep(0.1)
