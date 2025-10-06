@@ -15,6 +15,7 @@ Os documentos jurídicos foram armazenados em um **bucket S3** e processados com
 📁 sprints-7-8-junho/
 ├── 📁app/                         # Código-fonte principal do chatbot
 │   ├── bucket_s3.py                # Funções para integração com S3
+│   ├── cloudwatch.py               # Funções para enviar logs ao CloudWatch
 │   ├── config.py                   # Configurações e variáveis do projeto
 │   ├── llm.py                      # Conexão e uso do Amazon Bedrock (LLM)
 │   ├── main.py                     # Arquivo principal para execução do bot
@@ -92,40 +93,48 @@ Os documentos jurídicos foram armazenados em um **bucket S3** e processados com
 
 ## 🚀 DEPLOY NA AWS
 
-1. **Criar bucket no S3:**
+1. **Subir os documentos no S3**
+
+2. **Rodar ingestão para gerar embeddings:**
 
 ```bash
-python app/bucket_s3.py
+python scripts/ingest.py
 ```
 
-2. **Configurar permissiões no IAM:**
-Crie uma Role no IAM com permissões:
+3. **Executar a aplicação na instância EC2:**
+
+```bash
+python main.py
+```
+
+4. **Configurar permissiões no IAM:**
 
 - AmazonS3FullAccess
 - AmazonTextractFullAccess
 - CloudWatchLogsFullAccess
 
-3. **Provisionar EC2 e instalar dependências:**
+***
+
+## 🤖 Ativação do Webhook no Telegram
+
+Por padrão, o Telegram não sabe onde está hospedado o seu bot. O comando abaixo serve para fazer a ligação final entre o bot no Telegram e a aplicação que está rodando na AWS:
 
 ```bash
-sudo apt update && sudo apt install python3-pip docker.io docker-compose
-pip install -r requirements.txt
+curl -X POST https://api.telegram.org/bot8291730152:AAEmF1_VSJlFpa9qa0DE4uGPXoExpgnb17E/setWebhook -H "Content-Type: application/json" -d '{"url": "https://vkfkdxv8wb.execute-api.us-east-1.amazonaws.com/webhook"}'
 ```
 
-4. **Configurar variáveis no .env**
+**🔎 Como funciona?**
 
-AWS_ACCESS_KEY_ID=sua_chave
-AWS_SECRET_ACCESS_KEY=sua_chave_secreta
-AWS_SESSION_TOKEN=sessao_token
-AWS_REGION=us-east-1
-TELEGRAM_BOT_TOKEN=seu_token
-AWS_DEFAULT_REGION=us-east-1
+- Antes de rodar o comando, o Telegram recebe as mensagens, mas não sabe para onde enviá-las, por isso o bot não responde.
+- Quando rodamos o curl, estamos dizendo ao Telegram:
 
-5. **Subir a aplicação com Docker Compose**
+“Telegram, toda mensagem que chegar para esse bot, envie para este link (o webhook).”
 
-```bash
-docker-compose up --build -d
-```
+- A partir desse momento:
+   1. O Telegram encaminha todas as mensagens para o endpoint configurado na AWS.
+   2. O servidor processa a requisição e responde em tempo real.
+
+✅ Em resumo: **esse comando ativa o webhook e faz o bot funcionar em produção.**
 
 ***
 
@@ -166,22 +175,24 @@ docker-compose up --build -d
    AWS_DEFAULT_REGION=us-east-1
    ```
 
-6. **Suba os containers**
+6. **Inicie o chatbot:**
 
 ```bash
-    docker-compose up --build
+    python main.py
    ```
 
 ***
 
-## 🌐 URL DE ACESSO AO CHATBOT
+## 🌐 Acesso ao Chatbot
 
+Para interagir com o chatbot, acesse o link público do bot no Telegram:
 
+Link: http://t.me/rag_judicial_bot
 
 ***
 
 ## 📌 STATUS DO PROJETO
-![Badge Desenvolvimento](http://img.shields.io/static/v1?label=STATUS&message=EM%20DESENVOLVIMENTO&color=yellow&style=for-the-badge)
+![Badge Concluído](http://img.shields.io/static/v1?label=STATUS&message=CONCLUÍDO&color=brightgreen&style=for-the-badge)
 
 ***
 
