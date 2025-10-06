@@ -48,7 +48,7 @@ O chatbot é alimentado por modelos de linguagem de ponta da **AWS Bedrock** e �
 - **Boto3:** SDK da AWS para integração com serviços AWS
 - **Telegram:** Uso do BotFather para obter o bot e o seu Token, junto com as libs do Telegram para comunicar o chatbot com ele.
  
-### LLMs (Bedrock)
+### Modelos de IA (Bedrock)
  
 - **us.deepseek.r1-v1:0:** O Deepseek R1 é usado para a geração da resposta pro usuário a partir do contexto puxado da base de dados vetorial.
 - **amazon.titan-embed-text-v2:0:** Modelo de embedding entregado para montar a base de dados vetorial pelo ChromaDB. 
