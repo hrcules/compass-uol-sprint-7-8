@@ -34,7 +34,7 @@ Resources:
       CodeUri: .
       Handler: lambda_function.lambda_handler
       Policies:
-        - AWSLambdaBasicExecutionRole   # <<< trocado aqui
+        - AWSLambdaBasicExecutionRole
       Events:
         Webhook:
           Type: HttpApi
