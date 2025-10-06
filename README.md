@@ -28,6 +28,9 @@ Os documentos jurídicos foram armazenados em um **bucket S3** e processados com
 │   │
 │   └── juridicos.zip
 │
+├── 📁scripts/                      # Scripts auxiliares
+│   └── ingest.py                   # Script para ingestão de documentos no pipeline RAG
+│
 ├── .dockerignore                   # Arquivos ignorados pelo Docker
 ├── .gitignore                      # Arquivos ignorados pelo Git
 ├── docker-compose.yml              # Orquestração com Docker Compose
