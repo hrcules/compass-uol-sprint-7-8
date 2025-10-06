@@ -92,7 +92,7 @@ Crie um arquivo chamado `.env` na raiz do projeto com o seguinte conteúdo:
 TELEGRAM_TOKEN=seu_token_do_bot
 
 S3_BUCKET_NAME=squad5-chatbot
-S3_PREFIX=dataset
+S3_PREFIX=dataset # Pasta onde está localizado o dataset dentro do bucket
 AWS_REGION=us-east-1
 
 AWS_ACCESS_KEY_ID=SEU_ACCESS_KEY
