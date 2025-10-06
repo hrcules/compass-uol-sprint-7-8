@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Telegram Bot Webhook (HTTP API + Lambda) - Serverless, sem EC2
+
+Parameters:
+  TelegramBotToken:
+    Type: String
+    Description: Token do BotFather (bot do Telegram)
+  TelegramSecret:
+    Type: String
+    Description: Segredo para validar o header X-Telegram-Bot-Api-Secret-Token
+    NoEcho: true
+  RagBaseUrl:
+    Type: String
+    Default: ""
+    Description: URL do endpoint HTTP do RAG (POST), deixa vazio para stub
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 20
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        TELEGRAM_BOT_TOKEN: !Ref TelegramBotToken
+        TELEGRAM_SECRET: !Ref TelegramSecret
+        RAG_BASE_URL: !Ref RagBaseUrl
+
+Resources:
+  TelegramBotFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: lambda_function.lambda_handler
+      Policies:
+        - AWSLambdaBasicExecutionRole   # <<< trocado aqui
+      Events:
+        Webhook:
+          Type: HttpApi
+          Properties:
+            Path: /telegram/webhook
+            Method: POST
+
+Outputs:
+  ApiEndpoint:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/telegram/webhook"
+    Description: URL para configurar como webhook no Telegram
