@@ -2,7 +2,7 @@ import boto3
 from langchain_aws import BedrockLLM
 from langchain.chains import create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import PromptTemplate
 import logging
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -13,14 +13,14 @@ class LLMChain:
         self.bedrock_client = boto3.client('bedrock-runtime', region_name='us-east-1')
         self.llm = BedrockLLM(
             client=self.bedrock_client,
-            model_id='anthropic.claude-3-sonnet-20240229-v1:0',
+            model_id='amazon.titan-text-express-v1',
             model_kwargs={
-                "max_tokens": 1000, 
-                "temperature": 0.1,  
+                "maxTokenCount": 1000,
+                "temperature": 0.1,
             }
         )
 
-        self.prompt = ChatPromptTemplate.from_template("""
+        self.prompt = PromptTemplate.from_template("""
         Você é um assistente jurídico especializado. Sua função é responder perguntas com base EXCLUSIVAMENTE no contexto fornecido.
 
         CONTEXTO DISPONÍVEL:
@@ -35,12 +35,10 @@ class LLMChain:
         3. Se a informação necessária não estiver presente no contexto, responda claramente:
         "Não encontrei informações suficientes sobre este tópico nos documentos disponíveis."
 
-        RESPOSTA:
-        """)
+        RESPOSTA:""")
         
         self.chain = None
-        
-        logger.info("LLMChain configurado com Claude 3 Sonnet")
+        logger.info("LLMChain configurado com Amazon Titan G1 Express")
     
     def create_chain(self, retriever):
         document_chain = create_stuff_documents_chain(self.llm, self.prompt)
@@ -49,7 +47,6 @@ class LLMChain:
         return self.chain
     
     def query(self, question: str) -> str:
-
         if not self.chain:
             return "Erro: Chain não foi criada. Execute create_chain primeiro."
         if not question or len(question.strip()) < 3:
