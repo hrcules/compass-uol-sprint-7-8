@@ -1,0 +1,10 @@
+langchain==0.2.*
+langchain-community==0.2.*
+chromadb==0.5.*
+pypdf==4.*
+python-telegram-bot==21.*
+boto3==1.*
+watchtower==3.*
+python-dotenv==1.*
+tenacity==8.*
+urllib3<2

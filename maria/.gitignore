@@ -1,4 +1,37 @@
-.aws-sam/
-__pycache__/
+# Ambiente virtual Python
 .venv/
-samconfig.toml
+venv/
+env/
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Índice do ChromaDB
+.chroma/
+
+# Arquivo de configuração (contém secrets)
+.env
+
+# PDFs baixados
+dataset/*
+!dataset/.gitkeep
+
+# Logs
+*.log
+bot.log
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude Code (AI assistant)
+.claude/
+
+# Sistema
+.DS_Store
+Thumbs.db
